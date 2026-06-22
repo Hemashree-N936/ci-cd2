@@ -29,6 +29,8 @@ class ModelTrainingService:
         train_test_split = dependencies["train_test_split"]
         StandardScaler = dependencies["StandardScaler"]
         RandomForestClassifier = dependencies["RandomForestClassifier"]
+        GradientBoostingClassifier = dependencies.get("GradientBoostingClassifier")
+        LogisticRegression = dependencies.get("LogisticRegression")
         Pipeline = dependencies["Pipeline"]
         metrics = dependencies["metrics"]
         joblib = dependencies["joblib"]
@@ -57,6 +59,31 @@ class ModelTrainingService:
                 ]
             )
         }
+
+        # add GradientBoosting if available
+        if GradientBoostingClassifier is not None:
+            candidates["gradient_boosting"] = Pipeline(
+                [
+                    ("scaler", StandardScaler()),
+                    (
+                        "classifier",
+                        GradientBoostingClassifier(n_estimators=120, random_state=42),
+                    ),
+                ]
+            )
+
+        # add Logistic Regression if available
+        if LogisticRegression is not None:
+            candidates["logistic_regression"] = Pipeline(
+                [
+                    ("scaler", StandardScaler()),
+                    (
+                        "classifier",
+                        LogisticRegression(max_iter=1000, random_state=42, class_weight="balanced"),
+                    ),
+                ]
+            )
+
         xgboost_classifier = self._build_xgboost_classifier(dependencies)
         if xgboost_classifier is not None:
             candidates["xgboost"] = Pipeline(
@@ -137,6 +164,7 @@ class ModelTrainingService:
         probabilities = self._positive_probabilities(model, X_test)
         return {
             "model_type": model_type,
+            "accuracy": float(metrics.accuracy_score(y_test, predictions)),
             "precision": float(metrics.precision_score(y_test, predictions, zero_division=0)),
             "recall": float(metrics.recall_score(y_test, predictions, zero_division=0)),
             "f1_score": float(metrics.f1_score(y_test, predictions, zero_division=0)),
@@ -234,6 +262,8 @@ class ModelTrainingService:
             import joblib
             from sklearn import metrics
             from sklearn.ensemble import RandomForestClassifier
+            from sklearn.ensemble import GradientBoostingClassifier
+            from sklearn.linear_model import LogisticRegression
             from sklearn.model_selection import train_test_split
             from sklearn.pipeline import Pipeline
             from sklearn.preprocessing import StandardScaler
@@ -249,6 +279,8 @@ class ModelTrainingService:
             "joblib": joblib,
             "metrics": metrics,
             "RandomForestClassifier": RandomForestClassifier,
+            "GradientBoostingClassifier": GradientBoostingClassifier,
+            "LogisticRegression": LogisticRegression,
             "StandardScaler": StandardScaler,
             "train_test_split": train_test_split,
             "Pipeline": Pipeline,

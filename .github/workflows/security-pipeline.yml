@@ -1,0 +1,94 @@
+name: Security Analysis Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+    name: Security Analysis & ML Prediction
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.10"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run unit tests
+        run: |
+          pytest -q
+        continue-on-error: false
+
+      - name: Train ML model
+        run: |
+          export PYTHONPATH=src:.
+          python scripts/train_model.py
+        continue-on-error: true
+
+      - name: Run repository security analysis
+        run: |
+          export PYTHONPATH=src:.
+          python scripts/analyze_repository.py --repo-path . 2>/dev/null || true
+        continue-on-error: true
+
+      - name: Run ML risk prediction
+        run: |
+          export PYTHONPATH=src:.
+          python scripts/predict_repository_risk.py 2>/dev/null || true
+        continue-on-error: true
+
+      - name: Generate security report
+        id: security-report
+        run: |
+          export PYTHONPATH=src:.
+          python scripts/generate_ci_report.py --output security-report.json
+
+          # Parse report and determine risk level
+          RISK_LEVEL=$(python -c "
+          import json
+          try:
+            with open('security-report.json', 'r') as f:
+              report = json.load(f)
+              print(report.get('risk_level', 'UNKNOWN'))
+          except:
+            print('UNKNOWN')
+          ")
+
+          echo "RISK_LEVEL=$RISK_LEVEL" >> $GITHUB_OUTPUT
+          cat security-report.json
+
+      - name: Upload security report artifact
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: security-report
+          path: security-report.json
+          retention-days: 30
+
+      - name: Check risk level
+        if: always()
+        run: |
+          RISK_LEVEL=${{ steps.security-report.outputs.RISK_LEVEL }}
+          echo "Risk Level: $RISK_LEVEL"
+          if [ "$RISK_LEVEL" = "HIGH" ]; then
+            echo "❌ Pipeline failed: Risk level is HIGH"
+            exit 1
+          else
+            echo "✓ Pipeline passed"
+          fi

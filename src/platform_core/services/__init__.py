@@ -19,6 +19,8 @@ _EXPORTS = {
     "RiskScoringEngine": "platform_core.services.ml.risk_scoring",
     "VulnerabilityIntelligenceService": "platform_core.services.vulnerability_intelligence_service",
     "VulnerabilityService": "platform_core.services.vulnerability_service",
+    "DependencyAnalysisService": "platform_core.services.dependency_analysis_service",
+    "PreCommitScanService": "platform_core.services.pre_commit_scan_service",
 }
 
 __all__ = sorted(_EXPORTS)

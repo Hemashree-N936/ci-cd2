@@ -193,4 +193,8 @@ set PYTHONPATH=src
 python scripts/predict_repository_risk.py --repository-id 1
 ```
 
-The training pipeline uses mined repository metrics, commit aggregates, dependency counts, vulnerability aggregates, and repository health indicators. If there are not enough repository rows yet, it generates realistic synthetic training rows so the pipeline can be exercised before production labels exist.
+# The training pipeline uses mined repository metrics, commit aggregates, dependency counts, vulnerability aggregates, and repository health indicators. If there are not enough repository rows yet, it generates realistic synthetic training rows so the pipeline can be exercised before production labels exist.
+
+# ci-cd2
+
+> > > > > > > 15394e44dcd2e23ed83d1b34b761f596aff19120
